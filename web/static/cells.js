@@ -18,6 +18,11 @@
     const tokens = source.match(/\\mathbb\{R\}|\\infty|\\int|->|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[a-z]+|[^\s]/gi) || [];
     let i = 0;
 
+    function fill(node, end) {
+      while (i < tokens.length && tokens[i] !== end) node.append(power());
+      return node;
+    }
+
     function atom() {
       const token = tokens[i++];
       if (["int", "\\int", "∫"].includes(token) && tokens[i] === "_") {
@@ -26,7 +31,7 @@
           const row = mathNode("mrow");
           if (tokens[i] !== "{") return row;
           i++;
-          while (i < tokens.length && tokens[i] !== "}") row.append(power());
+          fill(row, "}");
           if (tokens[i] === "}") i++;
           return row;
         };
@@ -42,7 +47,7 @@
       }
       if (token === "(") {
         const group = mathNode("mrow", mathNode("mo", "("));
-        while (i < tokens.length && tokens[i] !== ")") group.append(power());
+        fill(group, ")");
         if (tokens[i] === ")") group.append(mathNode("mo", tokens[i++]));
         return group;
       }
@@ -70,9 +75,7 @@
       return mathNode("msup", base, sign ? mathNode("mrow", sign, exponent) : exponent);
     }
 
-    const math = mathNode("math");
-    while (i < tokens.length) math.append(power());
-    return math;
+    return fill(mathNode("math"));
   }
 
   function renderField(input) {
@@ -103,7 +106,6 @@
   }
 
   function updateAddButton() {
-    add.hidden = false;
     add.disabled = cells.children.length >= Number(cells.dataset.limit);
     add.title = add.disabled ? `Up to ${cells.dataset.limit} cells` : "Add a function cell";
   }
@@ -121,7 +123,7 @@
     eye.setAttribute("aria-pressed", String(!hidden));
     eye.title = hidden ? "Show curve" : "Hide curve";
   }
-  // Keep a blank cell available even when the user deletes the last one.
+  // New cells start blank even when the first cell has a saved expression.
   const blankCell = cells.firstElementChild.cloneNode(true);
   blankCell.querySelector("[name=areaAt]").value = "1";
   setHidden(blankCell, false);
@@ -131,19 +133,17 @@
     renderField(input);
   }
   cells.addEventListener("click", event => {
-    const eye = event.target.closest(".visibility");
-    if (eye) {
-      setHidden(eye.closest(".cell"), eye.getAttribute("aria-pressed") === "true");
-      cells.closest("form").requestSubmit();
-      return;
-    }
-    const button = event.target.closest(".remove-cell");
+    const button = event.target.closest("button");
     if (!button) return;
     const cell = button.closest(".cell");
-    const neighbor = cell.nextElementSibling ?? cell.previousElementSibling;
-    cell.remove();
-    updateAddButton();
-    (neighbor?.querySelector(".remove-cell") ?? add).focus();
+    if (button.matches(".visibility")) {
+      setHidden(cell, button.getAttribute("aria-pressed") === "true");
+    } else if (button.matches(".remove-cell")) {
+      const neighbor = cell.nextElementSibling ?? cell.previousElementSibling;
+      cell.remove();
+      updateAddButton();
+      (neighbor?.querySelector(".remove-cell") ?? add).focus();
+    }
     cells.closest("form").requestSubmit();
   });
   add.addEventListener("click", () => {
@@ -155,5 +155,6 @@
   for (const input of cells.querySelectorAll("input[type=text]")) renderField(input);
   document.querySelector("#plane").addEventListener("htmx:afterSwap", renderLegend);
   renderLegend();
+  add.hidden = false;
   updateAddButton();
 })();

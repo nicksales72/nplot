@@ -89,10 +89,7 @@ function scheduleDraw() {
 }
 
 // Position each response using the current center, even if the drag continued in flight.
-plane.addEventListener("htmx:afterSwap", () => {
-  positionGraph();
-  scheduleDraw();
-});
+plane.addEventListener("htmx:afterSwap", scheduleDraw);
 
 plane.addEventListener("pointerdown", event => {
   if (drag || event.button !== 0) return;

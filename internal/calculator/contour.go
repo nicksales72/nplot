@@ -30,6 +30,7 @@ func (v viewport) contour(f field, segments *[]segment) string {
 	}
 	for y := 0; y < v.Height; y += step {
 		sample(bottom, y+step)
+	cells:
 		for i := 0; i < cols-1; i++ {
 			z := [4]float64{top[i], top[i+1], bottom[i+1], bottom[i]}
 			if (z[0] < 0) == (z[1] < 0) && (z[0] < 0) == (z[2] < 0) && (z[0] < 0) == (z[3] < 0) {
@@ -42,13 +43,11 @@ func (v viewport) contour(f field, segments *[]segment) string {
 			}
 			var hits [4]point
 			n := 0
-			valid := true
 			for a, za := range z {
 				b := (a + 1) % 4
 				zb := z[b]
-				if math.IsNaN(za) || math.IsInf(za, 0) {
-					valid = false
-					break
+				if !finite(za) {
+					continue cells
 				}
 				if (za < 0) == (zb < 0) {
 					continue
@@ -60,14 +59,10 @@ func (v viewport) contour(f field, segments *[]segment) string {
 				// to move closer to zero before accepting this crossing.
 				residual := math.Abs(value(hit))
 				if residual != 0 && !(residual < min(math.Abs(za), math.Abs(zb))) {
-					valid = false
-					break
+					continue cells
 				}
 				hits[n] = hit
 				n++
-			}
-			if !valid {
-				continue
 			}
 			switch n {
 			case 2:

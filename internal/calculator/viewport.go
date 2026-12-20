@@ -32,7 +32,7 @@ func readViewport(r *http.Request) viewport {
 		return min(16384, n) + 2*padding
 	}
 	zoom, err := strconv.ParseFloat(r.PostForm.Get("zoom"), 64)
-	if err != nil || math.IsNaN(zoom) || math.IsInf(zoom, 0) {
+	if err != nil || !finite(zoom) {
 		zoom = 0
 	}
 	return viewport{

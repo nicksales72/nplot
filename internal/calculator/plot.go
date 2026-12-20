@@ -1,6 +1,7 @@
 package calculator
 
 import (
+	"cmp"
 	"strconv"
 	"strings"
 )
@@ -8,10 +9,10 @@ import (
 const maxCurves = 6
 
 type curve struct {
+	cell
 	Input, Path, Error string
 	AreaPath           string
 	Ends               []endpoint
-	Hidden             bool
 }
 
 type view struct {
@@ -36,6 +37,8 @@ func (c cell) expression() string {
 	}
 	return c.Declaration + ", " + c.Binding
 }
+
+func (c cell) AreaArgument() string { return cmp.Or(c.AreaAt, "1") }
 
 // Keep older multiline form submissions editable in the new two-field editor.
 func legacyCells(input string) []cell {
@@ -65,7 +68,6 @@ func plotCells(cells []cell, bounds viewport) view {
 	v := view{viewport: bounds}
 	defs := definitions{}
 	var statements []statement
-	var active []cell
 	for _, cell := range cells {
 		line := strings.TrimSpace(cell.expression())
 		if line == "" {
@@ -75,23 +77,12 @@ func plotCells(cells []cell, bounds viewport) view {
 			v.Message = "Only the first six expressions are shown."
 			break
 		}
-		c := curve{Input: line, Hidden: cell.Hidden}
-		var s statement
-		if len(line) > 256 {
-			c.Error = "Use at most 256 bytes per expression."
-		} else {
-			s = defs.register(line)
-		}
-		statements = append(statements, s)
-		active = append(active, cell)
-		v.Curves = append(v.Curves, c)
+		statements = append(statements, defs.register(line))
+		v.Curves = append(v.Curves, curve{cell: cell, Input: line})
 	}
 	var graphs []plottedEquation
 	for i, s := range statements {
 		c := &v.Curves[i]
-		if c.Error != "" {
-			continue
-		}
 		eq, err := s.compile(defs)
 		if err != nil {
 			c.Error = err.Error()
@@ -106,19 +97,11 @@ func plotCells(cells []cell, bounds viewport) view {
 		} else {
 			c.Path = v.pathFor(eq.explicit, eq.sideways, eq.domain)
 			c.Ends = v.endpoints(eq)
-			if in := eq.integral; in != nil && active[i].ShowArea {
-				at, err := strconv.ParseFloat(active[i].AreaAt, 64)
-				if active[i].AreaAt == "" {
-					at, err = 1, nil
-				}
+			if in := eq.integral; in != nil && c.ShowArea {
+				at, err := strconv.ParseFloat(c.AreaArgument(), 64)
 				if err == nil && finite(at) && finite(eq.explicit(at)) {
-					// Named definitions bind their argument to slot x even when
-					// named y. Bare sideways expressions use the actual y slot.
-					x, y := at, 0.
-					if eq.sideways && s.name == "" {
-						x, y = 0, at
-					}
-					c.AreaPath = v.areaPath(in, in.lo.eval(x, y), in.hi.eval(x, y))
+					// Explicit limits use at most one variable, which may be x or y.
+					c.AreaPath = v.areaPath(in, in.lo.eval(at, at), in.hi.eval(at, at))
 				}
 			}
 		}

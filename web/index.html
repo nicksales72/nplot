@@ -47,7 +47,7 @@
             <div class="area-options" hidden>
               <input type="hidden" name="showArea" value="{{.ShowArea}}">
               <label><input type="checkbox" class="area-check" {{if .ShowArea}}checked{{end}}> Show area</label>
-              <label class="area-argument"><span>at x =</span> <input type="number" name="areaAt" step="any" value="{{if .AreaAt}}{{.AreaAt}}{{else}}1{{end}}"></label>
+              <label class="area-argument"><span>at x =</span> <input type="number" name="areaAt" step="any" value="{{.AreaArgument}}"></label>
             </div>
           </fieldset>
           {{end}}

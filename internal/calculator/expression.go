@@ -35,10 +35,11 @@ type parser struct {
 }
 
 func (defs definitions) parse(input, parameter string) (formula, error) {
-	if integralStart.MatchString(strings.TrimSpace(input)) {
-		return defs.parseIntegral(strings.TrimSpace(input), parameter)
+	input = strings.TrimSpace(input)
+	if integralStart.MatchString(input) {
+		return defs.parseIntegral(input, parameter)
 	}
-	p := parser{rest: strings.TrimSpace(input), parameter: parameter, defs: defs}
+	p := parser{rest: input, parameter: parameter, defs: defs}
 	var err error
 	p.term, err = p.expression(1)
 	if err == nil && p.rest != "" {

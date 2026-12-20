@@ -46,6 +46,9 @@ type statement struct {
 
 // Register signatures first so a function can be called above its definition.
 func (defs definitions) register(line string) statement {
+	if len(line) > 256 {
+		return statement{err: fmt.Errorf("Use at most 256 bytes per expression.")}
+	}
 	var declared string
 	var domain *interval
 	if n, spec, ok := strings.Cut(line, ":"); ok {
