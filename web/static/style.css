@@ -1,0 +1,111 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color-scheme: light dark;
+  --paper: light-dark(#fff, #30343c);
+  --surface: light-dark(#fff, #3b404a);
+  --ink: light-dark(#233b38, #f1f2f5);
+  --muted: light-dark(#526764, #c4cad5);
+  --border: light-dark(#c1ceca, #575f6d);
+  --grid: light-dark(#dae3e1, #414751);
+  --curve-0: light-dark(#176c69, #78d8ce);
+  --curve-1: light-dark(#bb5040, #ff9686);
+  --curve-2: light-dark(#785ca0, #c9a7ed);
+  --curve-3: light-dark(#a76a13, #f1bf72);
+  --curve-4: light-dark(#3974ab, #87c6fa);
+  --curve-5: light-dark(#994b7b, #e9a2cf);
+  color: var(--ink);
+  background: var(--paper);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+#plane {
+  position: fixed; inset: 0; overflow: hidden; touch-action: none;
+  cursor: grab; user-select: none; background-color: var(--paper);
+  background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px),
+                    linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+  background-size: 32px 32px; background-position: calc(50% + 16px) calc(50% + 16px);
+}
+#plane.dragging { cursor: grabbing; }
+.panel {
+  position: fixed; top: 16px; left: 16px; width: min(290px, calc(100% - 32px));
+  max-height: calc(100% - 32px); overflow: auto; padding: 10px 12px 14px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: 0 4px 20px #233b3814;
+}
+.panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.panel-header h1 { font-size: 1.2rem; letter-spacing: -.04em; margin: 0; }
+p, details, .legend { color: var(--muted); font-size: .92rem; }
+p { margin: 8px 0 14px; line-height: 1.5; }
+#cells { display: grid; gap: 8px; }
+.cell { position: relative; margin: 0; padding: 10px; min-width: 0; border: 1px solid var(--border); border-radius: 8px; }
+.cell label:first-of-type > span:first-child { padding-right: 48px; }
+.cell label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.cell label + label { margin-top: 6px; }
+.cell label > span:first-child { color: var(--muted); font-size: .75rem; font-weight: 600; }
+.cell small { font-size: inherit; font-weight: normal; }
+.cell input, .notation {
+  grid-area: 2 / 1; width: 100%; min-height: 34px; padding: 6px 8px; border-radius: 5px;
+  background: var(--paper); color: var(--ink); border: 1px solid var(--border);
+}
+.cell input { font: .95rem/1.35 monospace; }
+.notation { display: flex; align-items: center; font-size: 1.15rem; overflow: hidden; pointer-events: none; }
+.notation:empty { display: none; }
+.cell input:focus + .notation { grid-row: 3; border: 0; background: transparent; overflow-x: auto; }
+.cell input:not(:focus):has(+ .notation:not(:empty)) { opacity: 0; }
+.area-options:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+.area-options label:not([hidden]) { display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: .8rem; }
+.area-options input[type=checkbox] { width: auto; min-height: 0; accent-color: var(--curve-0); }
+.area-options input[type=number] { width: 5em; min-height: 26px; padding: 2px 4px; }
+.area-options .area-argument[hidden], .area-options:not(:has(:checked)) .area-argument { display: none; }
+button { background: var(--curve-0); color: light-dark(white, #233238); border: 0; border-radius: 6px; padding: 9px 14px; margin-top: 8px; cursor: pointer; font: inherit; }
+#add-cell { width: 26px; height: 26px; margin: 0; padding: 0; font-size: 1.1rem; }
+#add-cell:disabled { opacity: .45; cursor: default; }
+.remove-cell, .visibility {
+  position: absolute; top: 2px; right: 3px; width: 24px; height: 24px;
+  margin: 0; padding: 0; color: var(--muted); background: transparent; font-size: 1.1rem;
+}
+.visibility { right: 28px; color: var(--curve-0); }
+.visibility svg { display: block; margin: auto; }
+.visibility[aria-pressed="true"] .slash { display: none; }
+.visibility[aria-pressed="false"] { color: var(--muted); }
+.cell:has(.visibility[aria-pressed="false"]) { border-style: dashed; }
+.remove-cell:hover, .remove-cell:focus-visible, .visibility:hover, .visibility:focus-visible { background: var(--grid); color: var(--ink); }
+#theme {
+  position: fixed; top: 16px; right: 16px; width: 36px; height: 36px;
+  display: grid; place-items: center; margin: 0; padding: 0;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--border);
+}
+#theme:hover { border-color: var(--muted); }
+#theme[aria-pressed="false"] .sun, #theme[aria-pressed="true"] .moon { display: none; }
+summary { cursor: pointer; }
+details { margin-top: 22px; }
+.graph { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.axes { stroke: light-dark(#7d908d, #929baa); }
+.intersection { cursor: crosshair; }
+.intersection text { display: none; pointer-events: none; }
+.intersection:hover text, .intersection:focus text { display: block; }
+#trace {
+  position: fixed; width: 9px; height: 9px; border-radius: 50%; pointer-events: none;
+  background: var(--trace-color); border: 1.5px solid var(--paper); transform: translate(-50%, -50%);
+}
+#trace span {
+  position: absolute; left: 12px; bottom: 10px; white-space: nowrap; padding: 3px 7px;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--border);
+  border-radius: 5px; font: .8rem/1.4 system-ui, sans-serif; font-variant-numeric: tabular-nums;
+}
+#trace.flip-x span { left: auto; right: 12px; }
+#trace.flip-y span { bottom: auto; top: 10px; }
+.ticks { fill: var(--muted); font: 12px system-ui, sans-serif; stroke: var(--paper); stroke-width: 3px; paint-order: stroke; }
+.legend {
+  position: absolute; right: 12px; bottom: 12px; max-width: calc(100% - 24px);
+  display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 8px 12px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+}
+.legend div { overflow-wrap: anywhere; }
+.muted-curve svg { opacity: .4; }
+.legend svg { margin-right: 4px; }
+.error { color: light-dark(#994331, #ffab98); }
+@media (max-width: 700px) {
+  .panel { top: 8px; left: 8px; width: min(290px, calc(100% - 60px)); padding: 12px; max-height: 46%; }
+  #theme { top: 8px; right: 8px; }
+}

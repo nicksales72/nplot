@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>nplot · Graphing calculator</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/htmx.min.js" defer></script>
+  <script src="/static/cells.js" defer></script>
+  <script src="/static/graph.js" defer></script>
+  <script src="/static/trace.js" defer></script>
+</head>
+<body>
+  <main>
+    <div id="plane" aria-label="Graph viewport">
+      {{template "plot" .}}
+      <div id="trace" hidden aria-hidden="true"><span></span></div>
+    </div>
+    <aside class="panel">
+      <header class="panel-header">
+        <h1>nplot</h1>
+        <button type="button" id="add-cell" aria-label="Add a function cell" title="Add a function cell" hidden>+</button>
+      </header>
+      <form method="post" action="/" hx-post="/" hx-target="#plot" hx-swap="outerHTML"
+            hx-trigger="input delay:300ms, viewportchange, submit" hx-sync="this:replace">
+        <div id="cells" data-limit="{{.CellLimit}}">
+          {{range .Cells}}
+          <fieldset class="cell">
+            <input type="hidden" name="hidden" value="{{.Hidden}}">
+            <button type="button" class="visibility" aria-label="Show curve" aria-pressed="{{not .Hidden}}" title="{{if .Hidden}}Show{{else}}Hide{{end}} curve" hidden>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+                <circle cx="12" cy="12" r="3"/><path class="slash" d="m3 3 18 18"/>
+              </svg>
+            </button>
+            <button type="button" class="remove-cell" aria-label="Delete function cell" title="Delete function cell" hidden>×</button>
+            <label>
+              <span>Declaration <small>(optional)</small></span>
+              <input type="text" name="declaration" value="{{.Declaration}}" placeholder="f : ℝ → ℝ" maxlength="256" spellcheck="false" autocapitalize="off" autocomplete="off">
+              <span class="notation" aria-hidden="true"></span>
+            </label>
+            <label>
+              <span>Binding</span>
+              <input type="text" name="binding" value="{{.Binding}}" placeholder="f(x) = …" maxlength="256" spellcheck="false" autocapitalize="off" autocomplete="off">
+              <span class="notation" aria-hidden="true"></span>
+            </label>
+            <div class="area-options" hidden>
+              <input type="hidden" name="showArea" value="{{.ShowArea}}">
+              <label><input type="checkbox" class="area-check" {{if .ShowArea}}checked{{end}}> Show area</label>
+              <label class="area-argument"><span>at x =</span> <input type="number" name="areaAt" step="any" value="{{if .AreaAt}}{{.AreaAt}}{{else}}1{{end}}"></label>
+            </div>
+          </fieldset>
+          {{end}}
+        </div>
+        <noscript><button type="submit">Plot functions</button></noscript>
+        <details>
+          <summary>Expression guide</summary>
+          <p>Try <code>2x + 1</code>, <code>y = -x^2</code>, or <code>sqrt(x)</code>.</p>
+          <p>Define <code>g(x) = x^2</code>, then use <code>g(x + 1)</code> in another cell. A name followed by parentheses calls a function; use <code>x*(x + 1)</code> for multiplication.</p>
+          <p>Plot a derivative with <code>g'(x)</code> or <code>dg/dx</code>. Give it a name with <code>h(x) = g'(x)</code> to use it in other cells.</p>
+          <p>Enter <code>g(x) = int_{0}^{x} f(t) dt</code> for a definite integral. Check <strong>Show area</strong> to shade the integrand between the limits. For variable limits, choose the argument beside the checkbox.</p>
+          <p>Graph sideways with <code>x = y^2</code>, or enter a relation like <code>x^2 + y^2 = 1</code>.</p>
+          <p>For a restricted domain, enter <code>f : [0,1) -> \mathbb{R}</code> in Declaration and <code>f(x) = x</code> in Binding. Brackets include an endpoint; parentheses exclude it. Leave Declaration empty for all real numbers.</p>
+          <p>Use <code>+ - * / ^</code>, parentheses, and the constants <code>pi</code> and <code>e</code>.</p>
+          <p>Functions: sin, cos, tan (radians), abs, sqrt, exp, ln, and log (base 10).</p>
+        </details>
+      </form>
+    </aside>
+    <button type="button" id="theme" aria-label="Dark mode" aria-pressed="false" title="Switch theme">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path class="moon" d="M20.5 14A8.7 8.7 0 0 1 10 3.5 8.7 8.7 0 1 0 20.5 14Z"/>
+        <g class="sun">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+        </g>
+      </svg>
+    </button>
+  </main>
+</body>
+</html>
+
+{{define "plot"}}
+<section id="plot" aria-label="Graph and function legend">
+  <svg class="graph" width="{{.Width}}" height="{{.Height}}" data-cx="{{.CenterX}}" data-cy="{{.CenterY}}" data-zoom="{{.Zoom}}" role="img" aria-label="Cartesian function plot">
+    {{range $i, $curve := .Curves}}{{if .AreaPath}}
+    <path class="integral-area" d="{{.AreaPath}}" fill="var(--curve-{{$i}})" fill-opacity=".24" pointer-events="none"/>
+    {{end}}{{end}}
+    <g class="axes">
+      <line x1="{{.OriginX}}" x2="{{.OriginX}}" y1="0" y2="{{.Height}}"/>
+      <line y1="{{.OriginY}}" y2="{{.OriginY}}" x1="0" x2="{{.Width}}"/>
+    </g>
+    {{range $i, $curve := .Curves}}{{if .Path}}
+    <path class="curve" d="{{.Path}}" stroke="var(--curve-{{$i}})" stroke-width="2.4" stroke-linejoin="round" fill="none"/>
+    {{end}}{{end}}
+    {{range $i, $curve := .Curves}}{{range .Ends}}
+    <circle class="{{if .Closed}}closed-end{{else}}open-end{{end}}" cx="{{.X}}" cy="{{.Y}}" r="3" stroke="var(--curve-{{$i}})" stroke-width="1.5" fill="{{if .Closed}}var(--curve-{{$i}}){{else}}var(--paper){{end}}"/>
+    {{end}}{{end}}
+    <g class="ticks">
+      {{range .XTicks}}<text x="{{.Position}}" y="{{$.LabelY}}" text-anchor="middle">{{.Value}}</text>{{end}}
+      {{range .YTicks}}{{if .Value}}<text x="{{$.LabelX}}" y="{{.Position}}">{{.Value}}</text>{{end}}{{end}}
+    </g>
+    {{range .Intersections}}
+    <g class="intersection" transform="translate({{.X}} {{.Y}})" tabindex="0" aria-label="Intersection {{.Label}}">
+      <circle r="8" fill="transparent"/>
+      <circle r="4" fill="var(--ink)" stroke="var(--paper)" stroke-width="1.5"/>
+      <text x="9" y="-9" class="ticks">{{.Label}}</text>
+    </g>
+    {{end}}
+  </svg>
+  <div class="legend" aria-live="polite">
+    {{range $i, $curve := .Curves}}
+    <div{{if .Hidden}} class="muted-curve" title="Hidden curve"{{end}}><svg width="16" height="10" aria-hidden="true"><path d="M1 5h14" stroke="var(--curve-{{$i}})" stroke-width="3"/></svg>
+      <code>{{.Input}}</code>{{if .Error}} <span class="error">{{.Error}}</span>{{end}}
+    </div>
+    {{else}}Add a function to see its graph.{{end}}
+    {{if .Message}}<span>{{.Message}}</span>{{end}}
+  </div>
+</section>
+{{end}}
