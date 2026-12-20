@@ -42,7 +42,6 @@ func TestInvalidDefinitionsStayLocal(t *testing.T) {
 func TestSidewaysAndImplicitPlots(t *testing.T) {
 	bounds := viewport{Width: 160, Height: 160, CenterX: 8, CenterY: -4, Zoom: 1}
 	v := plot("x = y^2\nh(y) = y^2\ny^2\nx^2 + y^2 = 1", bounds)
-	// At y=1 (screen row 20), the sideways parabola has x=1 (column 136).
 	for _, c := range v.Curves[:3] {
 		if !strings.Contains(c.Path, "L136.00 20") {
 			t.Errorf("missing (1,1) on %s", c.Input)

@@ -44,7 +44,6 @@ type statement struct {
 	err         error
 }
 
-// Register signatures first so a function can be called above its definition.
 func (defs definitions) register(line string) statement {
 	if len(line) > 256 {
 		return statement{err: fmt.Errorf("Use at most 256 bytes per expression.")}
@@ -111,7 +110,6 @@ func (s statement) compile(defs definitions) (equation, error) {
 		if err != nil {
 			return equation{}, err
 		}
-		// A definition's bound argument always occupies the first evaluator slot.
 		d := defs[s.name]
 		return equation{explicit: func(t float64) float64 { return body.eval(t, 0) }, sideways: d.parameter == "y", domain: d.domain, integral: body.integral}, nil
 	}

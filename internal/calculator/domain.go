@@ -15,9 +15,6 @@ func (d interval) contains(t float64) bool {
 	return (t > d.lo || d.leftClosed && t == d.lo) && (t < d.hi || d.rightClosed && t == d.hi)
 }
 
-// Samples just inside an open endpoint draw the one-sided limit. A rounded
-// zero there (for example the square of the smallest positive float) is not
-// evidence for an intersection at the excluded endpoint.
 func (d *interval) atOpenEdge(t float64) bool {
 	return d != nil && (!d.leftClosed && t == math.Nextafter(d.lo, math.Inf(1)) ||
 		!d.rightClosed && t == math.Nextafter(d.hi, math.Inf(-1)))

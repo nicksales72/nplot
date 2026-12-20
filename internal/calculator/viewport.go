@@ -8,7 +8,6 @@ import (
 	"strings"
 )
 
-// Sample beyond the screen so the next drag has curves ready to display.
 const padding = 256
 const gridPixels = 32
 const zoomLimit = 10
@@ -42,8 +41,6 @@ func readViewport(r *http.Request) viewport {
 	}
 }
 
-// Use whole-pixel grid tiles between powers of two so labels, curves and
-// the repeating CSS background stay aligned across the viewport.
 func (v viewport) gridSpacing() int64 {
 	return int64(math.Round(gridPixels * math.Exp2(v.Zoom-math.Floor(v.Zoom))))
 }
@@ -72,7 +69,6 @@ func (v viewport) ticks(origin int64, length int, direction int64) []tick {
 func (v viewport) XTicks() []tick { return v.ticks(v.OriginX(), v.Width, 1) }
 func (v viewport) YTicks() []tick { return v.ticks(v.OriginY(), v.Height, -1) }
 
-// Keep coordinate labels in view even when the corresponding axis is offscreen.
 func (v viewport) LabelX() int64 {
 	return max(padding+8, min(int64(v.Width)-padding-56, v.OriginX()+6))
 }
@@ -80,8 +76,6 @@ func (v viewport) LabelY() int64 {
 	return max(padding+16, min(int64(v.Height)-padding-8, v.OriginY()+16))
 }
 
-// Sample on the pixel grid, including the precise interval endpoints even if
-// the whole interval fits between two pixels.
 func (v viewport) parameters(sideways bool, domains ...*interval) []float64 {
 	scale := v.scale()
 	lo, hi := -float64(v.OriginX())/scale, float64(int64(v.Width)-v.OriginX())/scale
@@ -126,14 +120,12 @@ func (v viewport) pathFor(f function, sideways bool, domains ...*interval) strin
 	for _, x := range v.parameters(sideways, domains...) {
 		i := math.Round((float64(inputOrigin)+scale*x)*100) / 100
 		y := float64(outputOrigin) - scale*f(x)
-		// Keep a small margin for clipping at the edges of the viewport.
 		if math.IsNaN(y) || y < -1024 || y > float64(limit)+1024 {
 			previous = math.NaN()
 			continue
 		}
 		cmd := "M"
 		if !math.IsNaN(previous) {
-			// A sharp nonlinear jump often indicates a pole between samples.
 			mid := float64(outputOrigin) - scale*f((x+previousX)/2)
 			if math.Abs(mid-(previous+y)/2) < 8 {
 				cmd = "L"

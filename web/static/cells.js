@@ -6,8 +6,6 @@
     ["*", "·"], ["-", "−"]
   ]);
 
-  // Typeset the calculator's input syntax without changing what Go evaluates.
-  // MathML uses the browser's math font and needs no remote fonts or scripts.
   function mathNode(tag, ...children) {
     const node = document.createElementNS("http://www.w3.org/1998/Math/MathML", tag);
     node.append(...children);
@@ -123,7 +121,6 @@
     eye.setAttribute("aria-pressed", String(!hidden));
     eye.title = hidden ? "Show curve" : "Hide curve";
   }
-  // New cells start blank even when the first cell has a saved expression.
   const blankCell = cells.firstElementChild.cloneNode(true);
   blankCell.querySelector("[name=areaAt]").value = "1";
   setHidden(blankCell, false);

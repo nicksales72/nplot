@@ -6,8 +6,6 @@
   let pointer = null;
   let frame = 0;
 
-  // The plotter emits absolute M/L polylines, including separate M commands
-  // at poles and between contour segments. Never trace across those gaps.
   function segments(path) {
     if (cached.has(path)) return cached.get(path);
     const lines = [];
@@ -50,7 +48,6 @@
         }
       }
     }
-    // Closed endpoints can be the entire graph (a singleton interval).
     for (const end of graph.querySelectorAll(".closed-end")) {
       const point = new DOMPoint(end.cx.baseVal.value, end.cy.baseVal.value);
       const distance = (point.x - local.x) ** 2 + (point.y - local.y) ** 2;

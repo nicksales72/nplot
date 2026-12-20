@@ -1,4 +1,3 @@
-// Package web embeds the HTML template and browser assets for nplot.
 package web
 
 import "embed"

@@ -11,7 +11,6 @@ import (
 
 var page = template.Must(template.ParseFS(web.Files, "index.html"))
 
-// Handler serves the calculator page, HTMX plot updates and embedded assets.
 func Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", calculator)

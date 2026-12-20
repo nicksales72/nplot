@@ -37,8 +37,6 @@ func (defs definitions) parseIntegral(input, parameter string) (formula, error) 
 	if cost > maxCost {
 		return formula{}, fmt.Errorf("integral is too large")
 	}
-	// Plotting and intersection detection often request exactly the same limits.
-	// This cache and evaluation budget live only for this expression and request.
 	cache := make(map[[2]float64]float64)
 	budget := 2_000_000
 	value := func(x, y float64) float64 {
@@ -57,14 +55,11 @@ func (defs definitions) parseIntegral(input, parameter string) (formula, error) 
 		return n
 	}
 	result := &term{eval: value, cost: cost, differentiate: func() *term {
-		// Fundamental theorem of calculus with the chain rule for both bounds.
 		return binary("-", product(call(body.term, upper.term), upper.slope()), product(call(body.term, lower.term), lower.slope()))
 	}}
 	return formula{term: result, usesX: lower.usesX || upper.usesX, usesY: lower.usesY || upper.usesY, integral: in}, nil
 }
 
-// Embedded Gauss (7) and Kronrod (15) rules. The Gauss nodes are the
-// odd-indexed Kronrod nodes and the center, so both estimates share samples.
 var nodes = [...]float64{.9914553711208126, .9491079123427585, .8648644233597691, .7415311855993945, .5860872354676911, .4058451513773972, .2077849550078985}
 var kronrod = [...]float64{.02293532201052922, .06309209262997855, .1047900103222502, .1406532597155259, .1690047266392679, .1903505780647854, .2044329400752989, .2094821410847278}
 var gauss = [...]float64{.1294849661688697, .2797053914892766, .3818300505051189, .4179591836734694}
@@ -111,7 +106,6 @@ func quadrature(f function, a, b float64, budget *int) float64 {
 	return integrate(a, b, tolerance, 36)
 }
 
-// Close the integrand's graph against y=0, including subpixel endpoints.
 func (v viewport) areaPath(in *integral, a, b float64) string {
 	if !finite(a) || !finite(b) || a == b {
 		return ""
@@ -122,8 +116,6 @@ func (v viewport) areaPath(in *integral, a, b float64) string {
 	var last float64
 	for _, t := range v.parameters(false, &d) {
 		value := in.body.eval(t, 0)
-		// An open endpoint does not change the integral. Use its one-sided
-		// sample for the fill without extending the integrand's domain.
 		if !finite(value) && (t == d.lo || t == d.hi) {
 			interior := d.hi
 			if t == d.hi {

@@ -43,13 +43,10 @@ function positionGraph() {
   graph.style.transformOrigin = "0 0";
   graph.style.transform = `scale(${ratio})`;
 
-  // Refresh halfway through the overscan, while the current SVG still covers the screen.
   return Math.abs(dx) * 4 > width - plane.clientWidth ||
          Math.abs(dy) * 4 > height - plane.clientHeight;
 }
 
-// The offsets are relative to the screen center, in CSS pixels. Keep the
-// coordinate under that point stationary while changing pixels per math unit.
 function changeZoom(direction, offsetX, offsetY) {
   const next = Math.max(-zoomLimit, Math.min(zoomLimit, zoom + direction / 8));
   if (drag || next === zoom) return;
@@ -88,7 +85,6 @@ function scheduleDraw() {
   });
 }
 
-// Position each response using the current center, even if the drag continued in flight.
 plane.addEventListener("htmx:afterSwap", scheduleDraw);
 
 plane.addEventListener("pointerdown", event => {
@@ -121,7 +117,7 @@ new ResizeObserver(() => {
 const themeButton = document.querySelector("#theme");
 const systemDark = matchMedia("(prefers-color-scheme: dark)");
 let theme;
-try { theme = localStorage.getItem("nplot-theme"); } catch { /* Storage may be unavailable. */ }
+try { theme = localStorage.getItem("nplot-theme"); } catch {}
 function applyTheme() {
   const dark = theme === "dark" || (theme !== "light" && systemDark.matches);
   document.documentElement.style.colorScheme = dark ? "dark" : "light";
@@ -130,7 +126,7 @@ function applyTheme() {
 themeButton.addEventListener("click", () => {
   theme = themeButton.getAttribute("aria-pressed") === "true" ? "light" : "dark";
   applyTheme();
-  try { localStorage.setItem("nplot-theme", theme); } catch { /* Keep the choice for this page. */ }
+  try { localStorage.setItem("nplot-theme", theme); } catch {}
 });
 systemDark.addEventListener("change", applyTheme);
 applyTheme();

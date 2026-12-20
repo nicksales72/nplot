@@ -8,8 +8,6 @@ import (
 
 type point struct{ x, y float64 }
 
-// Marching squares traces the zero set of left(x,y) - right(x,y). Cache two
-// sample rows and limit the number of cells for unusually large viewports.
 func (v viewport) contour(f field, segments *[]segment) string {
 	step := max(4, int(math.Ceil(math.Sqrt(float64(v.Width*v.Height)/180000))))
 	cols := (v.Width+step-1)/step + 1
@@ -55,8 +53,6 @@ func (v viewport) contour(f field, segments *[]segment) string {
 				t := za / (za - zb)
 				p, q := corners[a], corners[b]
 				hit := point{p.x + t*(q.x-p.x), p.y + t*(q.y-p.y)}
-				// A pole can also change sign. Require the interpolated sample
-				// to move closer to zero before accepting this crossing.
 				residual := math.Abs(value(hit))
 				if residual != 0 && !(residual < min(math.Abs(za), math.Abs(zb))) {
 					continue cells
@@ -68,7 +64,6 @@ func (v viewport) contour(f field, segments *[]segment) string {
 			case 2:
 				drawSegment(hits[0], hits[1])
 			case 4:
-				// In a saddle cell the center selects which corners to connect around.
 				center := point{float64(x) + float64(step)/2, float64(y) + float64(step)/2}
 				if (value(center) < 0) == (z[0] < 0) {
 					drawSegment(hits[0], hits[1])

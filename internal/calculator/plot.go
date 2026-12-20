@@ -40,7 +40,6 @@ func (c cell) expression() string {
 
 func (c cell) AreaArgument() string { return cmp.Or(c.AreaAt, "1") }
 
-// Keep older multiline form submissions editable in the new two-field editor.
 func legacyCells(input string) []cell {
 	var cells []cell
 	for _, line := range strings.Split(input, "\n") {
@@ -100,7 +99,6 @@ func plotCells(cells []cell, bounds viewport) view {
 			if in := eq.integral; in != nil && c.ShowArea {
 				at, err := strconv.ParseFloat(c.AreaArgument(), 64)
 				if err == nil && finite(at) && finite(eq.explicit(at)) {
-					// Explicit limits use at most one variable, which may be x or y.
 					c.AreaPath = v.areaPath(in, in.lo.eval(at, at), in.hi.eval(at, at))
 				}
 			}

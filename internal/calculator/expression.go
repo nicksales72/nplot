@@ -76,7 +76,6 @@ func (p *parser) expression(minPrecedence int) (*term, error) {
 		case "^":
 			precedence = 3
 		default:
-			// Juxtaposition: 2x, 2sin(x), (x+1)(x-1).
 			if op == "(" || name.MatchString(p.rest) {
 				op, precedence, implicit = "*", 2, true
 			}
@@ -89,7 +88,7 @@ func (p *parser) expression(minPrecedence int) (*term, error) {
 		}
 		next := precedence + 1
 		if op == "^" {
-			next = precedence // Exponents associate to the right.
+			next = precedence
 		}
 		right, err := p.expression(next)
 		if err != nil {

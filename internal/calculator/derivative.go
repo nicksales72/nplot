@@ -2,8 +2,6 @@ package calculator
 
 import "math"
 
-// Keep the fast value evaluator for plotting, and build a derivative evaluator
-// only when a cell requests one. Nodes are shared within a single plot request.
 type term struct {
 	eval          field
 	cost          int
@@ -48,7 +46,7 @@ func binary(op string, a, b *term) *term {
 				return binary("/", da, b)
 			}
 			return binary("/", binary("-", product(da, b), product(a, db)), binary("^", b, constant(2)))
-		default: // a^b; avoid log(a) for constant exponents and negative bases.
+		default:
 			if db.is(0) {
 				if b.is(0) {
 					return constant(0)
@@ -63,7 +61,6 @@ func binary(op string, a, b *term) *term {
 	}}
 }
 
-// Simplify products in the generated derivative, not in the input expression.
 func product(a, b *term) *term {
 	if a.is(0) || b.is(0) {
 		return constant(0)
@@ -118,8 +115,6 @@ func call(body, arg *term) *term {
 	}}
 }
 
-// Carry domain exclusions through differentiation, even when the resulting
-// formula alone would be defined there (e.g. the derivative of ln(x)).
 func guarded(body *term, allowed func(x, y float64) bool, checkCost int) *term {
 	return &term{eval: func(x, y float64) float64 {
 		if !allowed(x, y) {

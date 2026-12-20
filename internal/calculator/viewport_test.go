@@ -22,7 +22,6 @@ func TestZoomedCoordinates(t *testing.T) {
 		if !slices.Contains(v.XTicks(), tick{nextTick, tc.nextLabel}) {
 			t.Errorf("zoom %s: incorrect x-axis labels", tc.zoom)
 		}
-		// A horizontal line y=1 should be one scaled unit above the x-axis.
 		path := v.pathFor(func(float64) float64 { return 1 }, false)
 		want := fmt.Sprintf("M0 %d.00L", v.OriginY()-tc.oneUnitPixels)
 		if !strings.HasPrefix(path, want) {
@@ -32,7 +31,6 @@ func TestZoomedCoordinates(t *testing.T) {
 }
 
 func TestFarFromOrigin(t *testing.T) {
-	// Center on (1000000, 1000000), where y=x should cross the screen center.
 	req := httptest.NewRequest("POST", "/", nil)
 	req.PostForm = url.Values{
 		"cx": {"32000000"}, "cy": {"-32000000"},

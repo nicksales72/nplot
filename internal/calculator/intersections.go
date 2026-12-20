@@ -8,7 +8,7 @@ import (
 type segment [2]point
 type plottedEquation struct {
 	equation
-	segments []segment // implicit contour, in SVG pixels
+	segments []segment
 }
 type marker struct {
 	X, Y  float64
@@ -108,8 +108,6 @@ func (v viewport) intersections(graphs []plottedEquation) []marker {
 	return dots
 }
 
-// For an explicit curve the second equation becomes a scalar function along
-// the first. Bracket crossings and also inspect local minima for tangencies.
 func (v viewport) explicitIntersections(a, b equation, add func(point)) {
 	var other *interval
 	if b.explicit != nil && a.sideways == b.sideways {
@@ -130,7 +128,6 @@ func (v viewport) explicitIntersections(a, b equation, add func(point)) {
 			if a.domain.atOpenEdge(t) || other.atOpenEdge(t) {
 				continue
 			}
-			// A run of zeros is an overlap, not a set of isolated dots.
 			if (i == 0 || values[i-1] != 0) && (i+1 == len(ts) || values[i+1] != 0) {
 				add(a.at(t))
 			}
@@ -189,8 +186,6 @@ func crossing(f function, lo, hi, left, right float64) (float64, bool) {
 	return root, math.Abs(f(root)) < max(math.Abs(left), math.Abs(right))*1e-8
 }
 
-// Locate crossings along an existing contour, then refine against both
-// original equations rather than reporting an intersection of SVG chords.
 func (v viewport) implicitIntersections(a, b plottedEquation, add func(point)) {
 	for _, s := range a.segments {
 		p, q := v.world(s[0]), v.world(s[1])
